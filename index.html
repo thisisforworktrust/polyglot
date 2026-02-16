@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal File Binder</title>
+    <style>
+        body { font-family: monospace; background: #222; color: #eee; padding: 20px; max-width: 700px; margin: auto; }
+        .container { background: #333; padding: 20px; border-radius: 8px; border: 1px solid #444; }
+        .input-group { margin-bottom: 20px; padding: 10px; border: 1px dashed #555; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; color: #4db8ff; }
+        input[type="file"] { margin-bottom: 10px; }
+        button { background: #28a745; color: white; border: none; padding: 15px 30px; font-size: 16px; cursor: pointer; width: 100%; border-radius: 4px; }
+        button:hover { background: #218838; }
+        .note { font-size: 0.85em; color: #aaa; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+    <h2>Universal File Binder</h2>
+    <p>Merge any two binaries into one.</p>
+
+    <div class="container">
+        <div class="input-group">
+            <label>1. The Front File (The Host)</label>
+            <input type="file" id="file1">
+            <div class="note">This file header will be at byte 0. <b>Most strict formats (EXE, PNG, MP4) must go here.</b></div>
+        </div>
+
+        <div class="input-group">
+            <label>2. The Back File (The Payload)</label>
+            <input type="file" id="file2">
+            <div class="note">This is appended to the end. <b>Works best with ZIP, RAR, or MP3.</b></div>
+        </div>
+
+        <div class="input-group" style="border:none; padding:0;">
+            <label>3. Output Filename</label>
+            <input type="text" id="filename" value="merged_file" style="width: 70%; padding: 5px;">
+            <select id="extension" style="width: 20%; padding: 5px;">
+                <option value="">(no ext)</option>
+                <option value=".png">.png</option>
+                <option value=".jpg">.jpg</option>
+                <option value=".zip">.zip</option>
+                <option value=".mp3">.mp3</option>
+                <option value=".pdf">.pdf</option>
+                <option value=".mp4">.mp4</option>
+                <option value=".exe">.exe</option>
+            </select>
+        </div>
+
+        <button onclick="bindFiles()">BIND FILES</button>
+    </div>
+
+    <script>
+        async function bindFiles() {
+            const f1 = document.getElementById('file1').files[0];
+            const f2 = document.getElementById('file2').files[0];
+            const name = document.getElementById('filename').value;
+            const ext = document.getElementById('extension').value;
+
+            if (!f1 || !f2) {
+                alert("Please select both files.");
+                return;
+            }
+
+            // Read both files
+            const b1 = await f1.arrayBuffer();
+            const b2 = await f2.arrayBuffer();
+
+            // Create buffer for combined size
+            const combined = new Uint8Array(b1.byteLength + b2.byteLength);
+
+            // Set File 1 at start
+            combined.set(new Uint8Array(b1), 0);
+            
+            // Set File 2 immediately after File 1
+            combined.set(new Uint8Array(b2), b1.byteLength);
+
+            // Download
+            const blob = new Blob([combined], { type: "application/octet-stream" });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = name + ext;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
